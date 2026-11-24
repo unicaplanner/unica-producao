@@ -27,14 +27,17 @@ export function SyncButton() {
       const res = await fetch("/api/sync", { method: "POST" });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Falha na sincronizacao.");
-      if (data.productsError) {
-        setMessage(
-          `${data.ordersSynced} pedidos sincronizados. Produtos não sincronizaram: ${friendlyProductsError(data.productsError)}`
-        );
+      const mp = data.mpOrdersSynced > 0 ? ` + ${data.mpOrdersSynced} de assinaturas (Mercado Pago)` : "";
+      if (data.productsError || data.mpError) {
+        const problemas = [
+          data.productsError && `Produtos não sincronizaram: ${friendlyProductsError(data.productsError)}`,
+          data.mpError && `Mercado Pago falhou: ${friendlyProductsError(data.mpError)}`,
+        ].filter(Boolean);
+        setMessage(`${data.ordersSynced} pedidos${mp} sincronizados. ${problemas.join(" ")}`);
         setIsError(true);
       } else {
         setMessage(
-          `${data.ordersSynced} pedidos e ${data.productsSynced} produtos sincronizados.`
+          `${data.ordersSynced} pedidos${mp} e ${data.productsSynced} produtos sincronizados.`
         );
       }
       router.refresh();

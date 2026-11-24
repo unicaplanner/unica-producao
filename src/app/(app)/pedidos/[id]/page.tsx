@@ -13,6 +13,8 @@ import { PriorityBadge } from "@/components/PriorityBadge";
 import { LineItemCheckbox } from "@/components/LineItemCheckbox";
 import { LineItemPrintFile } from "@/components/LineItemPrintFile";
 import { KitBadge } from "@/components/KitBadge";
+import { SubscriptionBadge } from "@/components/SubscriptionBadge";
+import { isSubscriptionOrder } from "@/lib/subscriptions";
 import { isKitOnlyOrder } from "@/lib/kits";
 import { UnicaBoxBadge } from "@/components/UnicaBoxBadge";
 import { isUnicaBoxOrder } from "@/lib/unicaBox";
@@ -51,6 +53,7 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
           </div>
           <div className="flex items-center gap-2">
             {isKitOnlyOrder(order.lineItems) && <KitBadge />}
+            {isSubscriptionOrder(order) && <SubscriptionBadge />}
             {isUnicaBoxOrder(order.lineItems) ? <UnicaBoxBadge /> : <PriorityBadge priority={priority} />}
           </div>
         </div>
@@ -88,14 +91,16 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
         </dl>
 
         <div className="mt-4 flex flex-wrap items-center gap-4 text-sm">
-          <a
-            href={order.adminUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="text-vinho hover:underline"
-          >
-            Abrir no admin do Shopify →
-          </a>
+          {order.adminUrl && (
+            <a
+              href={order.adminUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="text-vinho hover:underline"
+            >
+              Abrir no admin do Shopify →
+            </a>
+          )}
           <a
             href={`/imprimir/pedido/${order.id}`}
             target="_blank"

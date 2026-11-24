@@ -13,7 +13,7 @@ datasource db {
 // cliente via API nos planos Shopify/Advanced/Plus (a loja esta no Basic).
 model Order {
   id          String   @id @default(cuid())
-  shopifyId   String   @unique // gid://shopify/Order/123...
+  shopifyId   String   @unique // gid://shopify/Order/123... (ou "mp:<id>" se source = mercadopago)
   name        String // "#1023"
   orderDate   DateTime // Shopify createdAt
   prazoLimite DateTime // orderDate + 15 dias uteis, recalculado a cada sync
@@ -39,7 +39,19 @@ model Order {
   // usar pra detectar "mesmo cliente em outro pedido" sem PII nenhuma.
   customerId String?
 
-  adminUrl String // link direto pro pedido no admin do Shopify
+  adminUrl String? // link direto pro pedido no admin do Shopify (nulo nos pedidos do Mercado Pago)
+
+  // De onde veio o pedido: "shopify" ou "mercadopago" (cobranca recorrente
+  // aprovada de uma assinatura, que nao passa pelo checkout do Shopify).
+  // Pedido do Mercado Pago usa shopifyId = "mp:<id da cobranca>" e
+  // customerId = "mp:<id do pagador>", e sai das telas quando a caixa dele e
+  // marcada como despachada (nao ha status de cumprimento la).
+  source String @default("shopify")
+
+  // Id da assinatura no Seal Subscriptions, lido do atributo oculto
+  // "_sealsubscription_id" dos itens. Preenchido = pedido de renovacao/
+  // assinatura; nulo = compra avulsa.
+  sealSubscriptionId String?
 
   lastSyncedAt DateTime @default(now())
   createdAt    DateTime @default(now())

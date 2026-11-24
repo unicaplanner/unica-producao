@@ -5,11 +5,23 @@ import {
   fetchAllProducts,
   adminOrderUrl,
   personalizationAttributes,
+  sealSubscriptionId,
   type ShopifyOrder,
 } from "./shopify";
+import {
+  fetchCharges,
+  fetchSubscriptions,
+  isPaidCharge,
+  mercadoPagoConfigured,
+  planTitle,
+} from "./mercadopago";
 import { addBusinessDays } from "./businessDays";
 
 const SLA_DIAS_UTEIS = 15;
+
+// Quanto tempo pra tras olhar as cobrancas do Mercado Pago. Cobranca mais
+// velha que isso nao entra (nem volta a entrar depois de despachada).
+const MP_JANELA_DIAS = 90;
 
 function orderData(order: ShopifyOrder, domain: string) {
   return {
@@ -25,6 +37,7 @@ function orderData(order: ShopifyOrder, domain: string) {
     shippingMethod: order.shippingLine?.title ?? null,
     customerId: order.customer?.id ?? null,
     adminUrl: adminOrderUrl(domain, order.id),
+    sealSubscriptionId: sealSubscriptionId(order),
     stillOpenInShopify: true,
     lastSyncedAt: new Date(),
   };
@@ -36,6 +49,18 @@ export interface SyncResult {
   ordersClosed: number;
   productsSynced: number;
   productsError: string | null;
+  mpOrdersSynced: number;
+  mpError: string | null;
+}
+
+// Toda ordem ja nasce com uma caixa propria (o checklist de embalagem
+// fica pronto pra marcar desde o primeiro acesso, sem precisar clicar
+// em "Montar caixa" antes). Agrupar com outro pedido move pra caixa
+// dele depois, se for o caso.
+async function ensureBox(order: { id: string; boxId: string | null }) {
+  if (order.boxId) return;
+  const box = await prisma.box.create({ data: {} });
+  await prisma.order.update({ where: { id: order.id }, data: { boxId: box.id } });
 }
 
 // Busca pedidos em aberto no Shopify e faz merge com o banco local:
@@ -64,14 +89,7 @@ export async function runSync(): Promise<SyncResult> {
       update: data,
     });
 
-    // Toda ordem ja nasce com uma caixa propria (o checklist de embalagem
-    // fica pronto pra marcar desde o primeiro acesso, sem precisar clicar
-    // em "Montar caixa" antes). Agrupar com outro pedido move pra caixa
-    // dele depois, se for o caso.
-    if (!dbOrder.boxId) {
-      const box = await prisma.box.create({ data: {} });
-      await prisma.order.update({ where: { id: dbOrder.id }, data: { boxId: box.id } });
-    }
+    await ensureBox(dbOrder);
 
     for (const edge of order.lineItems.edges) {
       const li = edge.node;
@@ -104,6 +122,7 @@ export async function runSync(): Promise<SyncResult> {
 
   const { count: ordersClosed } = await prisma.order.updateMany({
     where: {
+      source: "shopify",
       stillOpenInShopify: true,
       shopifyId: { notIn: seenShopifyIds.length > 0 ? seenShopifyIds : ["__none__"] },
     },
@@ -121,13 +140,115 @@ export async function runSync(): Promise<SyncResult> {
     productsError = err instanceof Error ? err.message : "Erro desconhecido ao sincronizar produtos.";
   }
 
+  // Assinaturas recorrentes do Mercado Pago (nao passam pelo Shopify). Tambem
+  // independente: sem token ou com erro na API, o sync do Shopify segue valendo.
+  let mpOrdersSynced = 0;
+  let mpError: string | null = null;
+  if (mercadoPagoConfigured()) {
+    try {
+      mpOrdersSynced = await syncMercadoPago();
+    } catch (err) {
+      mpError = err instanceof Error ? err.message : "Erro desconhecido ao sincronizar o Mercado Pago.";
+    }
+  }
+
   return {
     ordersSynced: openOrders.length,
     lineItemsSynced,
     ordersClosed,
     productsSynced,
     productsError,
+    mpOrdersSynced,
+    mpError,
   };
+}
+
+// Cada cobranca aprovada de assinatura nos ultimos MP_JANELA_DIAS dias vira
+// um pedido de 1 item (o plano). O Mercado Pago nao tem endereco nem itens,
+// so plano + valor + pagador. Como la nao existe "cumprido", o pedido some
+// das telas quando a caixa dele e marcada como despachada (ver OPEN_PAID em
+// queries.ts) -- por isso o sync nunca reabre nem mexe em pedido ja existente
+// alem dos dados da cobranca. Cobranca que deixou de estar paga (estorno)
+// sai das telas pelo financialStatus.
+async function syncMercadoPago(): Promise<number> {
+  const desde = new Date(Date.now() - MP_JANELA_DIAS * 24 * 60 * 60 * 1000);
+  const subscriptions = await fetchSubscriptions();
+  let synced = 0;
+
+  for (const sub of subscriptions) {
+    const lastCharged = sub.summarized?.last_charged_date
+      ? new Date(sub.summarized.last_charged_date)
+      : null;
+    if (!lastCharged || lastCharged < desde) continue;
+
+    const customerId = `mp:${sub.payer_id}`;
+    const nome = [sub.payer_first_name, sub.payer_last_name].filter(Boolean).join(" ").trim();
+    // Pre-preenche o nome da cliente, mas nunca sobrescreve um digitado a mao.
+    if (nome) {
+      await prisma.customer.upsert({
+        where: { id: customerId },
+        create: { id: customerId, nome },
+        update: {},
+      });
+    }
+
+    const { title, variantTitle } = planTitle(sub.reason);
+    const notPaid: string[] = [];
+
+    for (const charge of await fetchCharges(sub.id)) {
+      const orderDate = new Date(charge.debit_date ?? charge.date_created);
+      if (orderDate < desde) continue;
+
+      const externalId = `mp:${charge.id}`;
+      if (!isPaidCharge(charge)) {
+        notPaid.push(externalId);
+        continue;
+      }
+
+      const data = {
+        name: `MP-${String(charge.id).slice(-6)}`,
+        orderDate,
+        prazoLimite: addBusinessDays(orderDate, SLA_DIAS_UTEIS),
+        financialStatus: "PAID",
+        source: "mercadopago",
+        totalPrice: String(charge.transaction_amount),
+        currency: charge.currency_id || "BRL",
+        customerId,
+        stillOpenInShopify: true,
+        lastSyncedAt: new Date(),
+      };
+
+      const dbOrder = await prisma.order.upsert({
+        where: { shopifyId: externalId },
+        create: { shopifyId: externalId, adminUrl: null, ...data },
+        update: data,
+      });
+      await ensureBox(dbOrder);
+
+      await prisma.lineItem.upsert({
+        where: { shopifyId: `${externalId}:item` },
+        create: {
+          shopifyId: `${externalId}:item`,
+          orderId: dbOrder.id,
+          title,
+          variantTitle,
+          quantity: 1,
+          lastSyncedAt: new Date(),
+        },
+        update: { title, variantTitle, quantity: 1, lastSyncedAt: new Date() },
+      });
+      synced += 1;
+    }
+
+    if (notPaid.length > 0) {
+      await prisma.order.updateMany({
+        where: { source: "mercadopago", shopifyId: { in: notPaid }, financialStatus: "PAID" },
+        data: { financialStatus: "NOT_PAID", lastSyncedAt: new Date() },
+      });
+    }
+  }
+
+  return synced;
 }
 
 // Atualiza titulo + link no site de todos os produtos -- so isso, pro

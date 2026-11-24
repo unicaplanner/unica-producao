@@ -24,6 +24,20 @@ entrega (10–15 dias úteis).
 - Pedidos que saem do estado aberto (cumpridos ou cancelados) são marcados
   com `stillOpenInShopify = false` e somem das telas de "pedidos abertos".
 
+### Assinaturas
+
+- **Seal Subscriptions (Shopify)**: a renovação já vem como pedido normal; o
+  sync lê o `_sealsubscription_id` dos itens e marca o pedido com o selo
+  "Assinatura".
+- **Mercado Pago (recorrência fora do Shopify)**: com `MP_ACCESS_TOKEN`
+  configurado, o sync (`syncMercadoPago` em `src/lib/sync.ts`) lê as
+  assinaturas (`/preapproval/search`) e as cobranças de cada uma
+  (`/authorized_payments/search`). Cada cobrança **aprovada** dos últimos 90
+  dias vira um pedido `MP-xxxxxx` com 1 item (o plano). O Mercado Pago não tem
+  endereço nem itens, e também não tem "cumprido": o pedido sai das telas
+  quando a caixa dele é marcada como **Despachado**. Falha no Mercado Pago não
+  derruba o sync do Shopify.
+
 Prioridade (`src/lib/priority.ts`) é calculada a partir de
 `prazoLimite = data do pedido + 15 dias úteis`, recalculada a cada
 carregamento de página (não fica desatualizada entre syncs):

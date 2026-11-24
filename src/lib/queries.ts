@@ -1,11 +1,24 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { isUnicaBoxOrder } from "./unicaBox";
 import { type CustomAttribute, type ProductGroup, type ProductInfoData } from "./productGroups";
 
-// Pedido "em aberto pra produção" = ainda aberto no Shopify E com
-// pagamento aprovado. Pedido pendente/expirado/autorizado (nao PAID) nao
-// entra em nenhuma tela daqui -- so aparece se/quando o pagamento cair.
-const OPEN_PAID = { stillOpenInShopify: true, financialStatus: "PAID" } as const;
+// Pedido "em aberto pra produção" = com pagamento aprovado E ainda nao
+// resolvido. Pedido pendente/expirado/autorizado (nao PAID) nao entra em
+// nenhuma tela daqui -- so aparece se/quando o pagamento cair.
+// "Nao resolvido" depende da origem: no Shopify e o pedido seguir aberto la;
+// no Mercado Pago (assinatura recorrente), que nao tem status de cumprimento,
+// e a caixa dele nao ter sido marcada como despachada.
+const OPEN_PAID: Prisma.OrderWhereInput = {
+  financialStatus: "PAID",
+  OR: [
+    { source: "shopify", stillOpenInShopify: true },
+    {
+      source: "mercadopago",
+      OR: [{ boxId: null }, { box: { despachado: false } }],
+    },
+  ],
+};
 
 export async function getOpenOrders() {
   return prisma.order.findMany({

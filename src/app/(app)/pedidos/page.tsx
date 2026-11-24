@@ -12,6 +12,8 @@ import {
 import { PriorityBadge } from "@/components/PriorityBadge";
 import { OrderSelectBox, OrderSelectionProvider, SelectAllBox } from "@/components/OrderSelection";
 import { KitBadge } from "@/components/KitBadge";
+import { SubscriptionBadge } from "@/components/SubscriptionBadge";
+import { isSubscriptionOrder } from "@/lib/subscriptions";
 import { isKitOnlyOrder, kitsFirst } from "@/lib/kits";
 import { UnicaBoxBadge } from "@/components/UnicaBoxBadge";
 import { isUnicaBoxOrder } from "@/lib/unicaBox";
@@ -133,6 +135,11 @@ export default async function PedidosPage({
                     {isKitOnlyOrder(order.lineItems) && (
                       <span className="ml-2">
                         <KitBadge />
+                      </span>
+                    )}
+                    {isSubscriptionOrder(order) && (
+                      <span className="ml-2">
+                        <SubscriptionBadge />
                       </span>
                     )}
                   </td>

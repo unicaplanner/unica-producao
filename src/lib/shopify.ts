@@ -210,6 +210,17 @@ export function personalizationAttributes(
   return li.customAttributes.filter((attr) => !attr.key.startsWith("_"));
 }
 
+// Id da assinatura do Seal Subscriptions, que o app grava num atributo
+// oculto do item. Qualquer item do pedido que tenha basta pra marcar o
+// pedido como assinatura.
+export function sealSubscriptionId(order: ShopifyOrder): string | null {
+  for (const edge of order.lineItems.edges) {
+    const attr = edge.node.customAttributes.find((a) => a.key === "_sealsubscription_id");
+    if (attr?.value) return attr.value;
+  }
+  return null;
+}
+
 export function adminOrderUrl(domain: string, shopifyOrderGid: string): string {
   const numericId = shopifyOrderGid.split("/").pop();
   const shopName = domain.replace(".myshopify.com", "");

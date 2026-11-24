@@ -7,6 +7,8 @@ import { ViewToggle } from "@/components/ViewToggle";
 import { PriorityBadge } from "@/components/PriorityBadge";
 import { OrderSelectBox, OrderSelectionProvider, SelectAllBox } from "@/components/OrderSelection";
 import { KitBadge } from "@/components/KitBadge";
+import { SubscriptionBadge } from "@/components/SubscriptionBadge";
+import { isSubscriptionOrder } from "@/lib/subscriptions";
 import { isKitOnlyOrder, kitsFirst } from "@/lib/kits";
 import { UnicaBoxBadge } from "@/components/UnicaBoxBadge";
 import { isUnicaBoxOrder } from "@/lib/unicaBox";
@@ -139,6 +141,7 @@ export default async function DashboardPage({
                             {order.name}
                             {isKitOnlyOrder(order.lineItems) && <KitBadge />}
                             {isUnicaBoxOrder(order.lineItems) && <UnicaBoxBadge />}
+                            {isSubscriptionOrder(order) && <SubscriptionBadge />}
                           </p>
                           <p className="text-sm text-muted">
                             Pedido em {order.orderDate.toLocaleDateString("pt-BR")}
