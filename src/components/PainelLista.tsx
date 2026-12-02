@@ -189,7 +189,7 @@ function PedidoLinhas({
             >
               {pedido.name}
             </Link>
-            {pedido.isKit && <KitBadge />}
+            {pedido.isKit && <KitBadge titles={pedido.items.map((i) => i.title)} />}
             {pedido.isUnicaBox && <UnicaBoxBadge />}
           </div>
         </td>

@@ -15,6 +15,7 @@ import { KitBadge } from "@/components/KitBadge";
 import { SubscriptionBadge } from "@/components/SubscriptionBadge";
 import { isSubscriptionOrder } from "@/lib/subscriptions";
 import { isKitOnlyOrder, kitsFirst } from "@/lib/kits";
+import { loadUpExpressTitles } from "@/lib/upExpress";
 import { UnicaBoxBadge } from "@/components/UnicaBoxBadge";
 import { isUnicaBoxOrder } from "@/lib/unicaBox";
 import { unicaBoxLast } from "@/lib/unicaBox";
@@ -40,6 +41,7 @@ export default async function PedidosPage({
         ? (prioridade as Priority)
         : null;
 
+  await loadUpExpressTitles();
   const orders = await getOpenOrders();
   const nomes = await getCustomerNames(orders.map((o) => o.customerId));
   const now = new Date();
@@ -134,7 +136,7 @@ export default async function PedidosPage({
                     </Link>
                     {isKitOnlyOrder(order.lineItems) && (
                       <span className="ml-2">
-                        <KitBadge />
+                        <KitBadge titles={order.lineItems.map((li) => li.title)} />
                       </span>
                     )}
                     {isSubscriptionOrder(order) && (

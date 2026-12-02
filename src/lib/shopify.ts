@@ -201,6 +201,22 @@ export async function fetchAllProducts(): Promise<ShopifyProductSummary[]> {
   return products;
 }
 
+// Titulos dos produtos de uma colecao (pelo handle). Usado pra saber o que
+// esta na colecao UP Express (ver lib/upExpress.ts).
+export async function fetchCollectionProductTitles(handle: string): Promise<string[]> {
+  const data = await shopifyGraphQL<{
+    collectionByIdentifier: { products: { nodes: { title: string }[] } } | null;
+  }>(
+    `query CollectionTitles($handle: String!) {
+      collectionByIdentifier(identifier: { handle: $handle }) {
+        products(first: 250) { nodes { title } }
+      }
+    }`,
+    { handle }
+  );
+  return data.collectionByIdentifier?.products.nodes.map((n) => n.title) ?? [];
+}
+
 // Apps de personalizacao gravam o texto do cliente em customAttributes,
 // mas junto vem lixo tecnico do proprio app (chaves comecando com "_", tipo
 // "_has_gpo" ou "_sealsubscription_id") que nao interessa pra producao.

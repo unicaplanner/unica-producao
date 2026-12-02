@@ -10,6 +10,7 @@ import { KitBadge } from "@/components/KitBadge";
 import { SubscriptionBadge } from "@/components/SubscriptionBadge";
 import { isSubscriptionOrder } from "@/lib/subscriptions";
 import { isKitOnlyOrder, kitsFirst } from "@/lib/kits";
+import { loadUpExpressTitles } from "@/lib/upExpress";
 import { UnicaBoxBadge } from "@/components/UnicaBoxBadge";
 import { isUnicaBoxOrder } from "@/lib/unicaBox";
 import { StatCard } from "@/components/StatCard";
@@ -23,6 +24,7 @@ export default async function DashboardPage({
 }) {
   const { vista: vistaParam } = await searchParams;
   const vista = vistaParam === "lista" ? "lista" : "cartoes";
+  await loadUpExpressTitles();
   const orders = await getOpenOrders();
   const nomes = await getCustomerNames(orders.map((o) => o.customerId));
   const now = new Date();
@@ -139,7 +141,7 @@ export default async function DashboardPage({
                         <div>
                           <p className="flex items-center gap-2 font-semibold text-ink">
                             {order.name}
-                            {isKitOnlyOrder(order.lineItems) && <KitBadge />}
+                            {isKitOnlyOrder(order.lineItems) && <KitBadge titles={order.lineItems.map((li) => li.title)} />}
                             {isUnicaBoxOrder(order.lineItems) && <UnicaBoxBadge />}
                             {isSubscriptionOrder(order) && <SubscriptionBadge />}
                           </p>

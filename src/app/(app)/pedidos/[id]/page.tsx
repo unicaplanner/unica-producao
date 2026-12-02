@@ -16,6 +16,7 @@ import { KitBadge } from "@/components/KitBadge";
 import { SubscriptionBadge } from "@/components/SubscriptionBadge";
 import { isSubscriptionOrder } from "@/lib/subscriptions";
 import { isKitOnlyOrder } from "@/lib/kits";
+import { loadUpExpressTitles } from "@/lib/upExpress";
 import { UnicaBoxBadge } from "@/components/UnicaBoxBadge";
 import { isUnicaBoxOrder } from "@/lib/unicaBox";
 import { CustomerName } from "@/components/CustomerName";
@@ -26,6 +27,7 @@ export const dynamic = "force-dynamic";
 
 export default async function PedidoPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  await loadUpExpressTitles();
   const order = await getOrderById(id);
   if (!order) notFound();
 
@@ -52,7 +54,7 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
             />
           </div>
           <div className="flex items-center gap-2">
-            {isKitOnlyOrder(order.lineItems) && <KitBadge />}
+            {isKitOnlyOrder(order.lineItems) && <KitBadge titles={order.lineItems.map((li) => li.title)} />}
             {isSubscriptionOrder(order) && <SubscriptionBadge />}
             {isUnicaBoxOrder(order.lineItems) ? <UnicaBoxBadge /> : <PriorityBadge priority={priority} />}
           </div>
