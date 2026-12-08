@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { getCustomerNames, getOpenOrders } from "@/lib/queries";
-import { formatDiasRestantes, getDiasRestantes, getPriority, PRIORITY_ORDER } from "@/lib/priority";
+import {
+  formatDiasRestantes,
+  getDiasRestantes,
+  getPriority,
+  PRIORITY_ORDER,
+  type Priority,
+} from "@/lib/priority";
 import { formatCustomAttributes, type CustomAttribute } from "@/lib/productGroups";
 import { PainelLista, type ListaSecao } from "@/components/PainelLista";
 import { ViewToggle } from "@/components/ViewToggle";
@@ -14,20 +20,37 @@ import { loadUpExpressTitles } from "@/lib/upExpress";
 import { UnicaBoxBadge } from "@/components/UnicaBoxBadge";
 import { isUnicaBoxOrder } from "@/lib/unicaBox";
 import { StatCard } from "@/components/StatCard";
+import { FiltrosPedidos } from "@/components/FiltrosPedidos";
+import { ResumoFiltro } from "@/components/ResumoFiltro";
+import {
+  countPecas,
+  filterOrders,
+  hasFilters,
+  paramsToRecord,
+  parseOrderFilters,
+  pendingTotals,
+  productOptions,
+} from "@/lib/orderFilters";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ vista?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { vista: vistaParam } = await searchParams;
-  const vista = vistaParam === "lista" ? "lista" : "cartoes";
+  const sp = await searchParams;
+  const vista = sp.vista === "lista" ? "lista" : "cartoes";
+  const filtros = parseOrderFilters(sp);
+  const params = paramsToRecord(sp);
   await loadUpExpressTitles();
-  const orders = await getOpenOrders();
-  const nomes = await getCustomerNames(orders.map((o) => o.customerId));
+  const todosAbertos = await getOpenOrders();
   const now = new Date();
+  // Filtros da barra (pedidos pequenos, prontos p/ despachar...): os numeros
+  // de cima continuam sendo de todos os pedidos abertos; as listas, so dos filtrados.
+  const orders = filterOrders(todosAbertos, filtros, now);
+  const filtrando = hasFilters(filtros);
+  const nomes = await getCustomerNames(orders.map((o) => o.customerId));
 
   const buckets = new Map(PRIORITY_ORDER.map((p) => [p, [] as typeof orders]));
   // Unica Box (assinatura paga antecipada, prazo especial) fica fora da conta de atraso.
@@ -37,7 +60,10 @@ export default async function DashboardPage({
     buckets.get(getPriority(order.prazoLimite, now))!.push(order);
   }
 
-  const totalItensPendentes = orders.reduce(
+  const contarPrazo = (p: Priority) =>
+    todosAbertos.filter((o) => !isUnicaBoxOrder(o.lineItems) && getPriority(o.prazoLimite, now) === p).length;
+
+  const totalItensPendentes = todosAbertos.reduce(
     (sum, o) => sum + o.lineItems.filter((li) => li.statusProducao === "pendente").length,
     0
   );
@@ -77,7 +103,7 @@ export default async function DashboardPage({
       }),
     }));
 
-  if (orders.length === 0) {
+  if (todosAbertos.length === 0) {
     return (
       <div className="rounded-[10px] border border-dashed border-border p-8 text-center text-muted">
         Nenhum pedido em aberto. Clique em &quot;Sincronizar agora&quot; se acabou de configurar
@@ -91,10 +117,10 @@ export default async function DashboardPage({
     <div className="space-y-8">
       <div>
         <div className="flex flex-col gap-2.5 sm:flex-row">
-          <StatCard label="PEDIDOS ABERTOS" value={orders.length} />
+          <StatCard label="PEDIDOS ABERTOS" value={todosAbertos.length} />
           <StatCard label="ITENS PENDENTES" value={totalItensPendentes} />
-          <StatCard label="ATRASADO" value={buckets.get("atrasado")!.length} tone="vinho" />
-          <StatCard label="SAI HOJE" value={buckets.get("sai_hoje")!.length} tone="ocre" />
+          <StatCard label="ATRASADO" value={contarPrazo("atrasado")} tone="vinho" />
+          <StatCard label="SAI HOJE" value={contarPrazo("sai_hoje")} tone="ocre" />
         </div>
         <p className="mt-2.5 text-[11.5px] text-muted">
           Prioridade calculada em dias úteis a partir do prazo de 10–15 dias úteis desde o
@@ -102,13 +128,31 @@ export default async function DashboardPage({
         </p>
       </div>
 
+      <div className="space-y-3">
+        <FiltrosPedidos params={params} filtros={filtros} produtos={productOptions(todosAbertos)} />
+        {filtrando && (
+          <ResumoFiltro
+            filtrados={orders.length}
+            total={todosAbertos.length}
+            pecas={orders.reduce((s, o) => s + countPecas(o), 0)}
+            aProduzir={pendingTotals(orders)}
+          />
+        )}
+      </div>
+
       {vista === "lista" ? (
         <PainelLista
-          leading={<ViewToggle vista="lista" />}
+          leading={<ViewToggle vista="lista" params={params} />}
           secoes={secoesLista}
         />
       ) : (
-        <ViewToggle vista="cartoes" />
+        <ViewToggle vista="cartoes" params={params} />
+      )}
+
+      {filtrando && orders.length === 0 && (
+        <div className="rounded-[10px] border border-dashed border-border p-8 text-center text-muted">
+          Nenhum pedido com esses filtros.
+        </div>
       )}
 
       {vista === "cartoes" && [...PRIORITY_ORDER, "unica_box" as const].map((priority) => {

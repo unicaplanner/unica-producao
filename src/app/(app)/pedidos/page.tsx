@@ -19,6 +19,18 @@ import { loadUpExpressTitles } from "@/lib/upExpress";
 import { UnicaBoxBadge } from "@/components/UnicaBoxBadge";
 import { isUnicaBoxOrder } from "@/lib/unicaBox";
 import { unicaBoxLast } from "@/lib/unicaBox";
+import { FiltrosPedidos } from "@/components/FiltrosPedidos";
+import { ResumoFiltro } from "@/components/ResumoFiltro";
+import {
+  countPecas,
+  filterOrders,
+  hasFilters,
+  hrefWith,
+  paramsToRecord,
+  parseOrderFilters,
+  pendingTotals,
+  productOptions,
+} from "@/lib/orderFilters";
 
 export const dynamic = "force-dynamic";
 
@@ -31,22 +43,22 @@ const DIAS_TONE_TEXT = {
 export default async function PedidosPage({
   searchParams,
 }: {
-  searchParams: Promise<{ prioridade?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { prioridade } = await searchParams;
-  const filtro: Priority | "unica_box" | null =
-    prioridade === "unica_box"
-      ? "unica_box"
-      : PRIORITY_ORDER.includes(prioridade as Priority)
-        ? (prioridade as Priority)
-        : null;
+  const sp = await searchParams;
+  const filtros = parseOrderFilters(sp);
+  const params = paramsToRecord(sp);
+  const filtro = filtros.prioridade ?? null;
 
   await loadUpExpressTitles();
   const orders = await getOpenOrders();
-  const nomes = await getCustomerNames(orders.map((o) => o.customerId));
   const now = new Date();
+  // Os botoes de prazo (Atrasado, Sai hoje...) contam os pedidos que passam
+  // nos OUTROS filtros ligados; a lista aplica todos.
+  const semPrazo = filterOrders(orders, { ...filtros, prioridade: undefined }, now);
+  const nomes = await getCustomerNames(semPrazo.map((o) => o.customerId));
   // Unica Box (assinatura paga antecipada, prazo especial) nunca conta como atrasado.
-  const comPrioridade = orders.map((order) => ({
+  const comPrioridade = semPrazo.map((order) => ({
     order,
     priority: (isUnicaBoxOrder(order.lineItems)
       ? "unica_box"
@@ -65,21 +77,30 @@ export default async function PedidosPage({
   return (
     <OrderSelectionProvider>
     <div className="space-y-4">
+      <FiltrosPedidos params={params} filtros={filtros} produtos={productOptions(orders)} />
+      {hasFilters(filtros) && (
+        <ResumoFiltro
+          filtrados={filtrados.length}
+          total={orders.length}
+          pecas={filtrados.reduce((s, o) => s + countPecas(o), 0)}
+          aProduzir={pendingTotals(filtrados)}
+        />
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <Link
-          href="/pedidos"
+          href={hrefWith("/pedidos", params, { prioridade: "" })}
           className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
             !filtro ? "bg-vinho text-white" : "bg-border-soft text-ink/70 hover:bg-border"
           }`}
         >
-          Todos ({orders.length})
+          Todos ({comPrioridade.length})
         </Link>
         {PRIORITY_ORDER.map((p) => {
           const count = comPrioridade.filter((o) => o.priority === p).length;
           return (
             <Link
               key={p}
-              href={`/pedidos?prioridade=${p}`}
+              href={hrefWith("/pedidos", params, { prioridade: p })}
               className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
                 filtro === p ? "bg-vinho text-white" : "bg-border-soft text-ink/70 hover:bg-border"
               }`}
@@ -90,7 +111,7 @@ export default async function PedidosPage({
         })}
         {totalUnicaBox > 0 && (
           <Link
-            href="/pedidos?prioridade=unica_box"
+            href={hrefWith("/pedidos", params, { prioridade: "unica_box" })}
             className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
               filtro === "unica_box" ? "bg-vinho text-white" : "bg-border-soft text-ink/70 hover:bg-border"
             }`}
