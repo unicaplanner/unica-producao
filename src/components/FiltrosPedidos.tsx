@@ -18,16 +18,18 @@ const ATALHOS: { titulo: string; sub: string; set: Params }[] = [
 ];
 
 // Campos que nao sao atalho: se algum estiver ligado, "Mais filtros" ja abre aberto.
-const AVANCADOS = ["saiAte", "feitoAte", "produto"];
+const AVANCADOS = ["saiAte", "feitoAte", "produto", "frete"];
 
 export function FiltrosPedidos({
   params,
   filtros,
   produtos,
+  fretes,
 }: {
   params: Params; // todos os parametros atuais da URL (inclusive os que nao sao filtro, ex: vista)
   filtros: OrderFilters;
   produtos: { title: string; pedidos: number }[];
+  fretes: { title: string; pedidos: number }[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -45,12 +47,12 @@ export function FiltrosPedidos({
 
   function limpar() {
     const vazio: Params = {};
-    for (const k of ["pecas", "prioridade", "saiAte", "feitoAte", "tipo", "producao", "produto"]) vazio[k] = "";
+    for (const k of ["pecas", "prioridade", "saiAte", "feitoAte", "tipo", "producao", "produto", "frete"]) vazio[k] = "";
     aplicar(vazio);
   }
 
   const ligado = (set: Params) => Object.entries(set).every(([k, v]) => params[k] === v);
-  const algumFiltro = ["pecas", "prioridade", "saiAte", "feitoAte", "tipo", "producao", "produto"].some((k) => params[k]);
+  const algumFiltro = ["pecas", "prioridade", "saiAte", "feitoAte", "tipo", "producao", "produto", "frete"].some((k) => params[k]);
 
   const campo = "flex flex-col gap-1 text-[11px] font-bold text-muted";
   const input = "rounded-lg border border-border bg-white px-2 py-1.5 text-[13px] font-normal text-ink";
@@ -181,6 +183,24 @@ export function FiltrosPedidos({
               {produtos.map((p) => (
                 <option key={p.title} value={p.title}>
                   {p.title} ({p.pedidos})
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={`${campo} min-w-[180px]`}>
+            Frete
+            <select
+              className={input}
+              value={filtros.frete ?? ""}
+              onChange={(e) => aplicar({ frete: e.target.value })}
+            >
+              <option value="">qualquer frete</option>
+              {filtros.frete && !fretes.some((f) => f.title === filtros.frete) && (
+                <option value={filtros.frete}>{filtros.frete}</option>
+              )}
+              {fretes.map((f) => (
+                <option key={f.title} value={f.title}>
+                  {f.title} ({f.pedidos})
                 </option>
               ))}
             </select>

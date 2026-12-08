@@ -30,6 +30,7 @@ import {
   parseOrderFilters,
   pendingTotals,
   productOptions,
+  shippingOptions,
 } from "@/lib/orderFilters";
 
 export const dynamic = "force-dynamic";
@@ -129,7 +130,7 @@ export default async function DashboardPage({
       </div>
 
       <div className="space-y-3">
-        <FiltrosPedidos params={params} filtros={filtros} produtos={productOptions(todosAbertos)} />
+        <FiltrosPedidos params={params} filtros={filtros} produtos={productOptions(todosAbertos)} fretes={shippingOptions(todosAbertos)} />
         {filtrando && (
           <ResumoFiltro
             filtrados={orders.length}

@@ -7,6 +7,7 @@
 //   tipo=estrela         estrela (UP Express/kits) | unica_box | assinatura | personalizado
 //   producao=pronto      nada (nenhum item feito) | andamento | pronto (tudo produzido)
 //   produto=Case Glass   tem esse produto (titulo exato, qualquer variante)
+//   frete=J&T Standard   frete escolhido no checkout (nome exato, como no Shopify)
 // Sem imports de servidor: o componente de filtros usa os tipos e nomes daqui.
 import { getPriority, PRIORITY_ORDER, type Priority } from "@/lib/priority";
 import { endOfDayBrasilia, formatCustomAttributes, type CustomAttribute } from "@/lib/productGroups";
@@ -26,10 +27,11 @@ export interface OrderFilters {
   tipo?: TipoFiltro;
   producao?: ProducaoFiltro;
   produto?: string;
+  frete?: string;
 }
 
 // Nomes dos parametros na URL (os mesmos campos de OrderFilters).
-export const FILTER_PARAMS = ["pecas", "prioridade", "saiAte", "feitoAte", "tipo", "producao", "produto"] as const;
+export const FILTER_PARAMS = ["pecas", "prioridade", "saiAte", "feitoAte", "tipo", "producao", "produto", "frete"] as const;
 
 const TIPOS: TipoFiltro[] = ["estrela", "unica_box", "assinatura", "personalizado"];
 const PRODUCOES: ProducaoFiltro[] = ["nada", "andamento", "pronto"];
@@ -56,6 +58,8 @@ export function parseOrderFilters(sp: Record<string, string | string[] | undefin
   if (PRODUCOES.includes(producao as ProducaoFiltro)) f.producao = producao as ProducaoFiltro;
   const produto = get("produto");
   if (produto) f.produto = produto.slice(0, 200);
+  const frete = get("frete");
+  if (frete) f.frete = frete.slice(0, 200);
   return f;
 }
 
@@ -97,6 +101,7 @@ export interface FilterableOrder {
   prazoLimite: Date;
   source: string;
   sealSubscriptionId: string | null;
+  shippingMethod: string | null;
   lineItems: FilterableItem[];
 }
 
@@ -137,6 +142,7 @@ export function matchesFilters(order: FilterableOrder, f: OrderFilters, now: Dat
     if (f.producao === "pronto" && feitos !== total) return false;
   }
   if (f.produto && !order.lineItems.some((li) => li.title === f.produto)) return false;
+  if (f.frete && order.shippingMethod !== f.frete) return false;
   return true;
 }
 
@@ -169,4 +175,14 @@ export function pendingTotals(
   return [...soma.entries()]
     .map(([label, quantidade]) => ({ label, quantidade }))
     .sort((a, b) => b.quantidade - a.quantidade || a.label.localeCompare(b.label, "pt-BR"));
+}
+
+// Tipos de frete dos pedidos (pra lista do filtro "Frete"), com quantos
+// pedidos tem cada um. Mais usado primeiro.
+export function shippingOptions(orders: { shippingMethod: string | null }[]): { title: string; pedidos: number }[] {
+  const conta = new Map<string, number>();
+  for (const o of orders) if (o.shippingMethod) conta.set(o.shippingMethod, (conta.get(o.shippingMethod) ?? 0) + 1);
+  return [...conta.entries()]
+    .map(([title, pedidos]) => ({ title, pedidos }))
+    .sort((a, b) => b.pedidos - a.pedidos || a.title.localeCompare(b.title, "pt-BR"));
 }
