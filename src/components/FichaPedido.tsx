@@ -6,9 +6,10 @@ import type { getOrderById } from "@/lib/queries";
 
 type OrderComCaixa = NonNullable<Awaited<ReturnType<typeof getOrderById>>>;
 
-// Ficha do pedido em A5, pra acompanhar a caixa: itens com quadradinho
-// (ja marcado o que ja foi produzido) e o checklist de embalagem. Usada
-// tanto na ficha de um pedido so quanto na impressao de varios de uma vez.
+// Ficha do pedido (A5 ou A6), que vai dentro da caixa: termina nos itens, com
+// quadradinho (ja marcado o que ja foi produzido). O checklist de embalagem
+// fica so na tela do pedido. Usada tanto na ficha de um pedido so quanto na
+// impressao de varios de uma vez.
 export function FichaPedido({
   order,
   clienteNome,
@@ -18,8 +19,6 @@ export function FichaPedido({
 }) {
   const unicaBox = isUnicaBoxOrder(order.lineItems);
   const priority = getPriority(order.prazoLimite);
-  const box = order.box;
-  const outrosNaCaixa = box?.orders.filter((o) => o.id !== order.id) ?? [];
 
   return (
     <>
@@ -42,7 +41,7 @@ export function FichaPedido({
         </p>
       </header>
 
-      <section className="mb-4">
+      <section>
         <h2 className="mb-1 text-[10pt] font-bold uppercase tracking-wide">Itens</h2>
         <ul>
           {order.lineItems.map((item) => {
@@ -67,39 +66,6 @@ export function FichaPedido({
               </li>
             );
           })}
-        </ul>
-      </section>
-
-      <section className="break-inside-avoid">
-        <h2 className="mb-1 text-[10pt] font-bold uppercase tracking-wide">
-          Embalagem{box ? ` — Caixa ${box.numero}` : ""}
-        </h2>
-        {outrosNaCaixa.length > 0 && (
-          <p className="mb-1 text-[9pt]">
-            Vai junto com: <b>{outrosNaCaixa.map((o) => o.name).join(", ")}</b>
-          </p>
-        )}
-        <ul>
-          <li className="py-[1.2mm]">
-            <PrintCheckbox checked={box?.montada} />
-            Caixa montada
-          </li>
-          <li className="py-[1.2mm]">
-            <PrintCheckbox checked={box?.finalizada} />
-            Caixa finalizada (todos os itens dentro)
-          </li>
-          <li className="py-[1.2mm]">
-            <PrintCheckbox checked={box?.notaFiscalGerada} />
-            Nota fiscal gerada
-          </li>
-          <li className="py-[1.2mm]">
-            <PrintCheckbox checked={box?.etiquetaGerada} />
-            Etiqueta de envio gerada
-          </li>
-          <li className="py-[1.2mm]">
-            <PrintCheckbox checked={box?.despachado} />
-            Despachado / coletado
-          </li>
         </ul>
       </section>
     </>

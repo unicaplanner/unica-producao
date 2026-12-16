@@ -119,7 +119,7 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
             rel="noreferrer"
             className="text-vinho hover:underline"
           >
-            Imprimir ficha A5
+            Imprimir ficha
           </a>
         </div>
       </div>

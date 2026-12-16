@@ -21,7 +21,7 @@ export default async function ImprimirPedidoPage({
   return (
     <>
       <PrintToolbar voltarHref={`/pedidos/${order.id}`} titulo={`Ficha ${order.name}`} />
-      <main className="mx-auto my-4 max-w-[148mm] bg-white p-[8mm] text-[10pt] leading-snug shadow-[0_2px_10px_rgba(0,0,0,0.15)] print:my-0 print:max-w-none print:p-0 print:shadow-none">
+      <main className="folha mx-auto my-4 max-w-[148mm] bg-white p-[8mm] text-[10pt] leading-snug shadow-[0_2px_10px_rgba(0,0,0,0.15)] print:my-0 print:max-w-none print:p-0 print:shadow-none">
         <FichaPedido order={order} clienteNome={clienteNome} />
       </main>
     </>

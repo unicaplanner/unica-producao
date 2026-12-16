@@ -155,7 +155,7 @@ export function ProdutosList({
           rel="noreferrer"
           className="ml-auto rounded-full bg-border-soft px-3 py-1 text-xs font-semibold text-ink hover:bg-border"
         >
-          Imprimir lista A5{ate ? ` (até ${ateFormatado})` : ""}
+          Imprimir lista{ate ? ` (até ${ateFormatado})` : ""}
         </a>
       </div>
 

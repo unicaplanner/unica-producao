@@ -23,7 +23,7 @@ export default async function ImprimirProducaoPage({
   return (
     <>
       <PrintToolbar voltarHref="/produtos" titulo="Lista de produção" />
-      <main className="mx-auto my-4 max-w-[148mm] bg-white p-[8mm] text-[9pt] leading-tight shadow-[0_2px_10px_rgba(0,0,0,0.15)] print:my-0 print:max-w-none print:p-0 print:shadow-none">
+      <main className="folha mx-auto my-4 max-w-[148mm] bg-white p-[8mm] text-[9pt] leading-tight shadow-[0_2px_10px_rgba(0,0,0,0.15)] print:my-0 print:max-w-none print:p-0 print:shadow-none">
         <header className="mb-3 border-b-[0.4mm] border-black pb-2">
           <h1 className="text-[14pt] font-bold">Lista de produção</h1>
           <p className="text-[8.5pt]">

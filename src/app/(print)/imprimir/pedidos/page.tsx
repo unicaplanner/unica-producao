@@ -28,7 +28,7 @@ export default async function ImprimirPedidosPage({
       {orders.map((order) => (
         <main
           key={order.id}
-          className="mx-auto my-4 max-w-[148mm] bg-white p-[8mm] text-[10pt] leading-snug shadow-[0_2px_10px_rgba(0,0,0,0.15)] print:my-0 print:max-w-none print:break-after-page print:p-0 print:shadow-none print:last:break-after-auto"
+          className="folha mx-auto my-4 max-w-[148mm] bg-white p-[8mm] text-[10pt] leading-snug shadow-[0_2px_10px_rgba(0,0,0,0.15)] print:my-0 print:max-w-none print:break-after-page print:p-0 print:shadow-none print:last:break-after-auto"
         >
           <FichaPedido
             order={order}

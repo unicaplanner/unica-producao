@@ -88,7 +88,7 @@ function SelectionBar() {
           rel="noreferrer"
           className="rounded-full bg-vinho px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90"
         >
-          Imprimir fichas A5
+          Imprimir fichas
         </a>
         <button onClick={clear} className="text-xs text-muted hover:text-ink">
           Limpar
