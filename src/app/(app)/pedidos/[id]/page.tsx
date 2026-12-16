@@ -19,6 +19,7 @@ import { isKitOnlyOrder } from "@/lib/kits";
 import { loadUpExpressTitles } from "@/lib/upExpress";
 import { UnicaBoxBadge } from "@/components/UnicaBoxBadge";
 import { isUnicaBoxOrder } from "@/lib/unicaBox";
+import { ReturnBadge } from "@/components/ReturnBadge";
 import { CustomerName } from "@/components/CustomerName";
 import { BoxChecklist } from "@/components/BoxChecklist";
 import { SameCustomerSuggestion } from "@/components/SameCustomerSuggestion";
@@ -56,7 +57,16 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
           <div className="flex items-center gap-2">
             {isKitOnlyOrder(order.lineItems) && <KitBadge titles={order.lineItems.map((li) => li.title)} />}
             {isSubscriptionOrder(order) && <SubscriptionBadge />}
-            {isUnicaBoxOrder(order.lineItems) ? <UnicaBoxBadge /> : <PriorityBadge priority={priority} />}
+            <ReturnBadge status={order.returnStatus} />
+            {order.fulfillmentStatus === "FULFILLED" ? (
+              <span className="rounded-full bg-oliva-bg px-2.5 py-0.5 text-xs font-semibold text-oliva ring-1 ring-inset ring-oliva-border">
+                Enviado
+              </span>
+            ) : isUnicaBoxOrder(order.lineItems) ? (
+              <UnicaBoxBadge />
+            ) : (
+              <PriorityBadge priority={priority} />
+            )}
           </div>
         </div>
 

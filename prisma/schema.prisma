@@ -21,6 +21,7 @@ model Order {
   financialStatus   String? // paid, pending, partially_paid...
   fulfillmentStatus String? // unfulfilled, partial, fulfilled...
   cancelledAt       DateTime?
+  returnStatus      String? // NO_RETURN, RETURN_REQUESTED, IN_PROGRESS... (so Shopify)
   closedAt          DateTime?
 
   // false quando o pedido nao veio mais na ultima sincronizacao com

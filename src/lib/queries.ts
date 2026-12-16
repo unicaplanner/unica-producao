@@ -6,13 +6,15 @@ import { type CustomAttribute, type ProductGroup, type ProductInfoData } from ".
 // Pedido "em aberto pra produção" = com pagamento aprovado E ainda nao
 // resolvido. Pedido pendente/expirado/autorizado (nao PAID) nao entra em
 // nenhuma tela daqui -- so aparece se/quando o pagamento cair.
-// "Nao resolvido" depende da origem: no Shopify e o pedido seguir aberto la;
+// "Nao resolvido" depende da origem: no Shopify e o pedido seguir aberto la
+// e ainda nao ter sido enviado por completo (uma devolucao reabre/mantem
+// aberto um pedido ja enviado, e ele nao pode voltar pra fila de producao);
 // no Mercado Pago (assinatura recorrente), que nao tem status de cumprimento,
 // e a caixa dele nao ter sido marcada como despachada.
 const OPEN_PAID: Prisma.OrderWhereInput = {
   financialStatus: "PAID",
   OR: [
-    { source: "shopify", stillOpenInShopify: true },
+    { source: "shopify", stillOpenInShopify: true, NOT: { fulfillmentStatus: "FULFILLED" } },
     {
       source: "mercadopago",
       OR: [{ boxId: null }, { box: { despachado: false } }],
@@ -25,6 +27,21 @@ export async function getOpenOrders() {
     where: OPEN_PAID,
     include: { lineItems: { orderBy: { title: "asc" } } },
     orderBy: { prazoLimite: "asc" },
+  });
+}
+
+// Pedidos ja enviados com devolucao registrada no Shopify: ficam fora da
+// producao, mas aparecem numa lista a parte no Painel.
+export async function getShippedReturns() {
+  return prisma.order.findMany({
+    where: {
+      source: "shopify",
+      stillOpenInShopify: true,
+      fulfillmentStatus: "FULFILLED",
+      returnStatus: { not: "NO_RETURN" },
+    },
+    select: { id: true, name: true, orderDate: true, returnStatus: true },
+    orderBy: { orderDate: "asc" },
   });
 }
 

@@ -54,6 +54,7 @@ export interface ShopifyOrder {
   createdAt: string;
   displayFinancialStatus: string | null;
   displayFulfillmentStatus: string | null;
+  returnStatus: string | null;
   cancelledAt: string | null;
   closedAt: string | null;
   shippingLine: { title: string } | null;
@@ -85,6 +86,7 @@ const ORDERS_QUERY = /* GraphQL */ `
           createdAt
           displayFinancialStatus
           displayFulfillmentStatus
+          returnStatus
           cancelledAt
           closedAt
           shippingLine {

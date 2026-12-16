@@ -30,6 +30,7 @@ function orderData(order: ShopifyOrder, domain: string) {
     prazoLimite: addBusinessDays(new Date(order.createdAt), SLA_DIAS_UTEIS),
     financialStatus: order.displayFinancialStatus,
     fulfillmentStatus: order.displayFulfillmentStatus,
+    returnStatus: order.returnStatus,
     cancelledAt: order.cancelledAt ? new Date(order.cancelledAt) : null,
     closedAt: order.closedAt ? new Date(order.closedAt) : null,
     totalPrice: order.currentTotalPriceSet.shopMoney.amount,

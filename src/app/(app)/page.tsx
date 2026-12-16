@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getCustomerNames, getOpenOrders } from "@/lib/queries";
+import { getCustomerNames, getOpenOrders, getShippedReturns } from "@/lib/queries";
 import {
   formatDiasRestantes,
   getDiasRestantes,
@@ -19,6 +19,7 @@ import { isKitOnlyOrder, kitsFirst } from "@/lib/kits";
 import { loadUpExpressTitles } from "@/lib/upExpress";
 import { UnicaBoxBadge } from "@/components/UnicaBoxBadge";
 import { isUnicaBoxOrder } from "@/lib/unicaBox";
+import { Devolucoes } from "@/components/Devolucoes";
 import { StatCard } from "@/components/StatCard";
 import { FiltrosPedidos } from "@/components/FiltrosPedidos";
 import { ResumoFiltro } from "@/components/ResumoFiltro";
@@ -46,6 +47,7 @@ export default async function DashboardPage({
   const params = paramsToRecord(sp);
   await loadUpExpressTitles();
   const todosAbertos = await getOpenOrders();
+  const devolucoes = await getShippedReturns();
   const now = new Date();
   // Filtros da barra (pedidos pequenos, prontos p/ despachar...): os numeros
   // de cima continuam sendo de todos os pedidos abertos; as listas, so dos filtrados.
@@ -109,6 +111,7 @@ export default async function DashboardPage({
       <div className="rounded-[10px] border border-dashed border-border p-8 text-center text-muted">
         Nenhum pedido em aberto. Clique em &quot;Sincronizar agora&quot; se acabou de configurar
         o app.
+        <Devolucoes pedidos={devolucoes} />
       </div>
     );
   }
@@ -209,6 +212,8 @@ export default async function DashboardPage({
           </section>
         );
       })}
+
+      <Devolucoes pedidos={devolucoes} />
     </div>
     </OrderSelectionProvider>
   );
