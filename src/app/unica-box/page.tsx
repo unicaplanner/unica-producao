@@ -142,7 +142,10 @@ export default function UnicaBoxPage() {
                   </h3>
                   <p className="card__d">{f.desc}</p>
                   <div className="card__foot">
-                    <span className="card__price">{f.preco}</span>
+                    <span className="card__price">
+                      {f.preco}
+                      <small>a cada 30 dias</small>
+                    </span>
                     <a href={f.href} className="btn btn--sm">
                       Assinar
                     </a>
@@ -151,6 +154,9 @@ export default function UnicaBoxPage() {
               </Reveal>
             ))}
           </div>
+          <p className="formatos__nota">
+            Assinatura a cada 30 dias. Você recebe um link de pagamento e nada é cobrado automaticamente.
+          </p>
         </section>
 
         {/* Moldura de cantos, no mesmo desenho da capa do guia da box. */}

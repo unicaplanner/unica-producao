@@ -331,6 +331,18 @@
 }
 .ub .card__price {
   font-weight: 600;
+  line-height: 1.4;
+}
+.ub .card__price small {
+  display: block;
+  font-size: var(--support);
+  font-weight: 400;
+  color: var(--fg-2);
+}
+.ub .formatos__nota {
+  margin: 24px 0 0;
+  font-size: var(--support);
+  color: var(--fg-2);
 }
 
 /* ---------- capa com moldura de cantos ---------- */
