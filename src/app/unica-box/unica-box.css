@@ -1,0 +1,434 @@
+/* Landing page da Unica Box. Inspirada na estrutura editorial do Vulto
+   (titulos serifados, rotulos em caixa alta, revelacoes no scroll) e vestida
+   com o design system da marca: MKT IA UP/marca/DESIGN.md (tokens em
+   marca/tokens.css). Sem cor de destaque, canto reto, sem sombra.
+   Tudo escopado em .ub para nao vazar pro painel. */
+.ub {
+  --u-creme: #f8f7f3;
+  --u-offwhite: #f5f4f0;
+  --u-branco: #ffffff;
+  --u-areia: #cec8ba;
+  --u-cinza: #9a9a98;
+  --u-grafite-quente: #6b6a66;
+  --u-grafite-profundo: #1a1c1b;
+
+  --bg: var(--u-creme);
+  --fg: var(--u-grafite-profundo);
+  --fg-2: var(--u-grafite-quente);
+  --line: var(--u-areia);
+  --serif: var(--ub-serif), Georgia, "Times New Roman", serif;
+  --text: var(--ub-text), system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --display: clamp(48px, 7vw, 76px);
+  --h2: clamp(26px, 3.6vw, 36px);
+  --h3: clamp(20px, 2.4vw, 24px);
+  --support: 14px;
+  /* respiro minimo de 8% da largura em todas as margens */
+  --gut: 8vw;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--text);
+  font-size: 16px;
+  line-height: 1.7;
+  overflow-x: clip;
+}
+.ub * {
+  box-sizing: border-box;
+}
+.ub a {
+  color: inherit;
+  text-decoration: none;
+}
+.ub .serif {
+  font-family: var(--serif);
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  /* 2027 alinhado pela base, como na capa do guia da box */
+  font-variant-numeric: lining-nums;
+}
+.ub .serif em {
+  font-style: italic;
+}
+.ub .caps {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.ub .label {
+  color: var(--fg-2);
+  margin: 0 0 20px;
+}
+
+/* ---------- nav ---------- */
+.ub .nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px var(--gut);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(10px);
+}
+.ub .logo {
+  display: flex;
+}
+.ub .nav__links {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  font-size: var(--support);
+}
+.ub .nav__links a:not(.btn) {
+  position: relative;
+}
+.ub .nav__links a:not(.btn)::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.4s var(--ease-out);
+}
+.ub .nav__links a:not(.btn):hover::after {
+  transform: scaleX(1);
+}
+
+/* ---------- botoes ---------- */
+.ub .btn {
+  display: inline-block;
+  padding: 0.85rem 1.6rem;
+  border: 1px solid var(--fg);
+  border-radius: 4px;
+  background: var(--fg);
+  color: var(--u-offwhite);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  transition: background-color 0.3s var(--ease-out), color 0.3s var(--ease-out);
+}
+.ub .btn:hover {
+  background: transparent;
+  color: var(--fg);
+}
+.ub .btn--sm {
+  padding: 0.55rem 1.1rem;
+  font-size: 12px;
+}
+.ub .link {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 2px;
+  font-size: var(--support);
+}
+
+/* ---------- hero ---------- */
+.ub .hero {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  align-items: center;
+  gap: clamp(24px, 4vw, 72px);
+  min-height: calc(100svh - 70px);
+  padding: clamp(24px, 4vw, 56px) var(--gut) clamp(40px, 6vw, 88px);
+}
+.ub .hero__title {
+  margin: 0;
+  font-size: var(--display);
+  line-height: 1.15;
+}
+.ub .mask {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+}
+.ub .mask__in {
+  display: inline-block;
+  transform: translateY(130%);
+  animation: ub-rise 1.1s var(--ease-out) forwards;
+}
+@keyframes ub-rise {
+  to {
+    transform: translateY(0);
+  }
+}
+.ub .hero__lead {
+  max-width: 34em;
+  margin: 28px 0 32px;
+  color: var(--fg-2);
+}
+.ub .hero__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 28px;
+}
+
+.ub .hero-img {
+  --p: 0;
+  position: relative;
+  justify-self: center;
+  width: min(100%, 520px);
+}
+.ub .hero-img__frame {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: var(--line);
+  transform: rotate(calc(var(--p) * -5deg + 2deg)) scale(calc(1 - var(--p) * 0.08))
+    translateY(calc(var(--p) * 40px));
+  will-change: transform;
+}
+/* tom quente e um pouco menos saturado (DESIGN.md secao 7) */
+.ub .hero-img__frame img {
+  object-fit: cover;
+  filter: sepia(0.14) saturate(0.82) brightness(1.03);
+}
+
+/* ---------- marquee ---------- */
+.ub .marquee {
+  overflow: hidden;
+  border-block: 1px solid var(--line);
+  padding: 14px 0;
+}
+.ub .marquee__track {
+  display: flex;
+  width: max-content;
+  animation: ub-marquee 38s linear infinite;
+}
+.ub .marquee__set {
+  display: flex;
+  flex-shrink: 0;
+}
+.ub .marquee__set span {
+  padding-right: 40px;
+  font-size: var(--h2);
+  white-space: nowrap;
+}
+.ub .marquee__set i {
+  padding-left: 40px;
+  font-style: normal;
+  color: var(--u-cinza);
+}
+@keyframes ub-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ---------- reveal ---------- */
+.ub .reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.9s var(--ease-out), transform 0.9s var(--ease-out);
+}
+.ub .reveal.in {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- statement ---------- */
+.ub .statement {
+  padding: clamp(80px, 12vw, 180px) var(--gut);
+}
+.ub .statement__text {
+  max-width: 14em;
+  margin: 0 auto;
+  text-align: center;
+  font-size: var(--display);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+/* ---------- como funciona ---------- */
+.ub .steps,
+.ub .formatos {
+  padding: clamp(64px, 9vw, 140px) var(--gut);
+  border-top: 1px solid var(--line);
+}
+.ub .h2 {
+  margin: 0;
+  font-size: var(--h2);
+  line-height: 1.25;
+}
+.ub .steps__list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: clamp(20px, 3vw, 56px);
+  margin: clamp(40px, 5vw, 72px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ub .steps__list li {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.ub .steps__n {
+  font-style: italic;
+  font-size: var(--h3);
+  color: var(--u-cinza);
+}
+.ub .steps__t {
+  margin: 10px 0 8px;
+  font-size: var(--h3);
+  line-height: 1.3;
+}
+.ub .steps__d {
+  margin: 0;
+  max-width: 24em;
+  font-size: var(--support);
+  color: var(--fg-2);
+}
+
+/* ---------- formatos ---------- */
+.ub .formatos__grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: clamp(16px, 2vw, 32px);
+  margin-top: clamp(40px, 5vw, 72px);
+}
+.ub .formatos__grid .reveal {
+  height: 100%;
+}
+.ub .card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 280px;
+  padding: clamp(24px, 3vw, 44px);
+  border: 1px solid var(--line);
+  background: var(--u-branco);
+  transition: border-color 0.4s var(--ease-out);
+}
+.ub .card:hover {
+  border-color: var(--fg);
+}
+.ub .card__t {
+  margin: auto 0 8px;
+  font-size: var(--h2);
+  line-height: 1.25;
+}
+.ub .card__d {
+  max-width: 24em;
+  margin: 0 0 28px;
+  font-size: var(--support);
+  color: var(--fg-2);
+}
+.ub .card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.ub .card__price {
+  font-weight: 600;
+}
+
+/* ---------- capa com moldura de cantos ---------- */
+.ub .cover {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 72px;
+  min-height: min(80svh, 720px);
+  padding: 56px var(--gut);
+  border-top: 1px solid var(--line);
+}
+.ub .cover__corners {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+}
+.ub .cover__corners .caps {
+  white-space: nowrap;
+}
+.ub .cover__note {
+  max-width: 14em;
+  font-size: var(--support);
+  letter-spacing: 0.08em;
+}
+.ub .cover__title {
+  width: max-content;
+  margin: 0 auto;
+  font-size: clamp(56px, 11vw, 148px);
+  line-height: 0.9;
+}
+.ub .cover__title em {
+  display: block;
+}
+.ub .cover__title strong {
+  display: block;
+  padding-left: 0.5em;
+  font-weight: 600;
+}
+
+/* ---------- rodape ---------- */
+.ub .foot {
+  padding: clamp(72px, 10vw, 160px) var(--gut) 32px;
+  border-top: 1px solid var(--line);
+  background: var(--u-offwhite);
+}
+.ub .foot__title {
+  max-width: 11em;
+  margin: 0 0 40px;
+  font-size: var(--display);
+  line-height: 1.15;
+}
+.ub .foot__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-top: clamp(64px, 9vw, 140px);
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  font-size: var(--support);
+  color: var(--fg-2);
+}
+
+/* ---------- mobile ---------- */
+@media (max-width: 900px) {
+  .ub .hero {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+  .ub .hero-img {
+    width: min(100%, 420px);
+  }
+  .ub .steps__list,
+  .ub .formatos__grid {
+    grid-template-columns: 1fr;
+  }
+  .ub .nav__links a:not(.btn) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ub .mask__in {
+    animation: none;
+    transform: none;
+  }
+  .ub .marquee__track {
+    animation: none;
+  }
+  .ub .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .ub .hero-img__frame {
+    transform: rotate(2deg);
+  }
+}

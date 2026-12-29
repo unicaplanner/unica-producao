@@ -2,8 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, isValidSessionToken } from "@/lib/auth";
 
 // Libera a rota de login, a de logout, os assets do Next e o endpoint do
-// cron (que tem sua propria autenticacao via CRON_SECRET, checada na rota).
-const PUBLIC_PATHS = ["/login", "/api/login", "/api/cron"];
+// cron (que tem sua propria autenticacao via CRON_SECRET, checada na rota) e a
+// landing page publica da Unica Box.
+const PUBLIC_PATHS = ["/login", "/api/login", "/api/cron", "/unica-box"];
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
